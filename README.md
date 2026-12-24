@@ -72,7 +72,13 @@ Badges include First Heist, Midnight Run (completed after 11pm local, through 3:
 
 ## Map
 
-Tiles are Esri’s World Dark Gray canvas. That set does not need an API key. CARTO’s dark basemap now returns a placeholder unless you bring your own key, so it is not used. The browser requests tiles for whatever is on screen. Your GPS fix is not sent to a server until you opt in, and in Demo Mode it stays in this browser unless you later connect Supabase.
+The map has an original night-time urban atlas and a daylight theme, using Esri’s World Dark Gray / World Light Gray base and reference layers. No game assets are used. In the city dossier you can search visible mission details, filter by category/status, select a pin, fit the visible crew and missions, zoom, or center on your own available pin. **Pick our next date** suggests the nearest non-secret planned mission in the current results (or the next scheduled one if no position is available).
+
+Choose **Drop pin**, then tap the map or use its center to open a mission draft. Browsing the map alone no longer creates drafts. From a revealed mission you can set a local waypoint; the dashed line and distance are straight-line estimates, not road navigation. No selected destination or route is sent to a routing provider. A hidden partner is never used for a waypoint.
+
+On phones the mission board opens from **Pins**, keeping the map visible by default. Map appearance is remembered locally. Lock-state filters do not search the hidden category or content of secret missions.
+
+The browser requests tiles for the displayed area from Esri whether or not location sharing is on. Exact GPS coordinates are published to the app's backend only when sharing has been enabled; in Demo Mode they remain on this device. If tiles are temporarily unavailable, your mission and crew pins are still interactive.
 
 ## Project layout
 
