@@ -51,7 +51,7 @@ Leave both empty for Demo Mode. The anon key is meant for the browser; the polic
 
 1. Create a project and turn off “Confirm email” if you want the seeded accounts to sign in immediately.
 2. Run `supabase/migrations/001_init.sql` in the SQL editor.
-3. Run `supabase/migrations/002_storage.sql` if you want mission photos.
+3. Run `supabase/migrations/002_storage.sql` if you want mission photos, then run `supabase/migrations/003_mission_lifecycle.sql` (required; protects mission transitions and XP). Existing deployments can apply `003` without rebuilding the database.
 4. Run `supabase/seed.sql` for the same Lisbon crew as Demo Mode.
 5. In Database → Replication, confirm `missions`, `locations`, `crews`, `crew_members`, and `achievements` are in the `supabase_realtime` publication. The migration adds them when that publication exists.
 6. Put the URL and anon key in `.env.local` and restart `npm run dev`.
