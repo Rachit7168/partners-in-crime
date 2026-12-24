@@ -49,6 +49,8 @@ export interface LocationFix {
   lat: number
   lng: number
   updated_at: string
+  /** Demo-only origin; unknown/legacy fixes are treated as device coordinates. */
+  source?: 'sample' | 'device'
 }
 
 export interface Mission {

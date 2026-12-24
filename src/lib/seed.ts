@@ -7,7 +7,7 @@
 import { hashPassword } from './demoDb'
 import { earnedAchievementKeys, levelFromXp } from './game'
 import { DEMO_CITY, orbitPoint } from './geo'
-import type { Achievement, DemoDatabase, Mission } from './types'
+import type { Achievement, ActionResult, DemoDatabase, Mission } from './types'
 
 export const ROOK_ID = '11111111-1111-4111-8111-111111111111'
 export const VELVET_ID = '22222222-2222-4222-8222-222222222222'
@@ -206,8 +206,8 @@ export async function buildSeed(now = new Date()): Promise<DemoDatabase> {
       },
     ],
     locations: [
-      { user_id: ROOK_ID, lat: 38.7096, lng: -9.1384, updated_at: now.toISOString() },
-      { user_id: VELVET_ID, lat: velvetPin.lat, lng: velvetPin.lng, updated_at: now.toISOString() },
+      { user_id: ROOK_ID, lat: 38.7096, lng: -9.1384, updated_at: now.toISOString(), source: 'sample' },
+      { user_id: VELVET_ID, lat: velvetPin.lat, lng: velvetPin.lng, updated_at: now.toISOString(), source: 'sample' },
     ],
     missions,
     achievements: [],
@@ -249,3 +249,39 @@ export async function buildSeed(now = new Date()): Promise<DemoDatabase> {
 }
 
 export const SAMPLE_MISSION_COUNT = 6
+
+
+/** Open the sample crew without replacing any existing local accounts or memories.
+ * Explicit resets replace only the seeded crew, not unrelated local data.
+ */
+export async function openSampleCrew(
+  db: DemoDatabase,
+  reset = false,
+): Promise<ActionResult<DemoDatabase>> {
+  const existing = db.crews.some((crew) => crew.id === CREW_ID)
+  if (existing && !reset) return { ok: true, data: { ...db, sessionUserId: ROOK_ID } }
+  const sampleIds = new Set([ROOK_ID, VELVET_ID])
+  const sampleEmails = new Set([ROOK_EMAIL, VELVET_EMAIL])
+  if (db.users.some((user) => sampleEmails.has(user.email) && !sampleIds.has(user.id))) {
+    return { ok: false, error: 'A local account already uses a sample email. Sign in to that account instead.' }
+  }
+  if (db.crews.some((crew) => crew.id !== CREW_ID && crew.invite_code === DEMO_CODE)) {
+    return { ok: false, error: 'A local crew already uses the sample invite code. Sign in to your own crew instead.' }
+  }
+  const seed = await buildSeed()
+  return {
+    ok: true,
+    data: {
+      ...db,
+      sessionUserId: ROOK_ID,
+      users: [...db.users.filter((row) => !sampleIds.has(row.id)), ...seed.users],
+      profiles: [...db.profiles.filter((row) => !sampleIds.has(row.id)), ...seed.profiles],
+      crews: [...db.crews.filter((row) => row.id !== CREW_ID), ...seed.crews],
+      members: [...db.members.filter((row) => row.crew_id !== CREW_ID && !sampleIds.has(row.user_id)), ...seed.members],
+      locations: [...db.locations.filter((row) => !sampleIds.has(row.user_id)), ...seed.locations],
+      missions: [...db.missions.filter((row) => row.crew_id !== CREW_ID), ...seed.missions],
+      achievements: [...db.achievements.filter((row) => row.crew_id !== CREW_ID), ...seed.achievements],
+      notifications: [...db.notifications.filter((row) => row.crew_id !== CREW_ID), ...seed.notifications],
+    },
+  }
+}

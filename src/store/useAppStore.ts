@@ -51,7 +51,7 @@ import {
   pullSnapshot,
   subscribeCrew,
 } from '../lib/liveApi'
-import { buildSeed } from '../lib/seed'
+import { CREW_ID, openSampleCrew } from '../lib/seed'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
 import type {
   DemoDatabase,
@@ -91,7 +91,7 @@ interface AppState extends CrewProjection {
   signIn: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signUp: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
   signOut: () => Promise<void>
-  enterDemo: () => Promise<void>
+  enterDemo: () => Promise<{ ok: boolean; error?: string }>
   saveIdentity: (codename: string, avatar: string) => Promise<{ ok: boolean; error?: string }>
   createNewCrew: () => Promise<{ ok: boolean; error?: string }>
   joinWithCode: (code: string) => Promise<{ ok: boolean; error?: string }>
@@ -387,11 +387,13 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     enterDemo: async () => {
-      const db = await buildSeed()
-      set({ privateFix: null, sim: null, deviceOptIn: false, tab: 'map', selectedMissionId: null })
+      const result = await openSampleCrew(get().db ?? emptyDb())
+      if (!result.ok) return result
+      set({ privateFix: null, sim: null, deviceOptIn: false, tab: 'map', selectedMissionId: null, composer: null, replay: null, nearbyLatched: false })
       persistDevice(false)
-      applyDemo(db)
+      applyDemo(result.data)
       set({ ready: true, mode: 'demo' })
+      return { ok: true }
     },
 
     saveIdentity: async (codename, avatar) => {
@@ -782,8 +784,8 @@ export const useAppStore = create<AppState>((set, get) => {
 
     swapHeadset: async () => {
       const { mode, db, userId } = get()
-      if (mode !== 'demo' || !db || !userId) {
-        return { ok: false, error: 'Headset swap is part of Demo Mode.' }
+      if (mode !== 'demo' || !db || !userId || get().crew?.id !== CREW_ID) {
+        return { ok: false, error: 'Headset swap is only for the sample crew.' }
       }
       const res = swapSession(db, userId)
       if (!res.ok) return res
@@ -795,6 +797,7 @@ export const useAppStore = create<AppState>((set, get) => {
         nearbyLatched: false,
         selectedMissionId: null,
         composer: null,
+        replay: null,
       })
       applyDemo(res.data)
       const name = get().profile?.codename || 'your partner'
@@ -803,7 +806,11 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     resetDemo: async () => {
-      const db = await buildSeed()
+      const result = await openSampleCrew(get().db ?? emptyDb(), true)
+      if (!result.ok) {
+        toast(result.error)
+        return
+      }
       persistDevice(false)
       set({
         privateFix: null,
@@ -815,7 +822,7 @@ export const useAppStore = create<AppState>((set, get) => {
         replay: null,
         nearbyLatched: false,
       })
-      applyDemo(db)
+      applyDemo(result.data)
       toast('Sample crew restored.')
     },
 
