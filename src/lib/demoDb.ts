@@ -115,11 +115,10 @@ export function projectCrew(db: DemoDatabase, viewerId: string, ctx: PinContext)
   )
   let partnerPin: LatLng | null = null
   if (partnerVisible && partnerMember) {
-    if (ctx.sim) partnerPin = ctx.sim
-    else {
-      const row = db.locations.find((l) => l.user_id === partnerMember.user_id)
-      if (row) partnerPin = { lat: row.lat, lng: row.lng }
-    }
+    const row = db.locations.find((l) => l.user_id === partnerMember.user_id)
+    // Never replace an opted-in real or legacy device fix with a simulated coordinate.
+    if (ctx.sim && row?.source === 'sample') partnerPin = ctx.sim
+    else if (row) partnerPin = { lat: row.lat, lng: row.lng }
   }
 
   const missions = crew
@@ -370,6 +369,7 @@ export function upsertLocation(
     lat: fix.lat,
     lng: fix.lng,
     updated_at: now.toISOString(),
+    source: 'device' as const,
   }
   const exists = db.locations.some((l) => l.user_id === userId)
   return {

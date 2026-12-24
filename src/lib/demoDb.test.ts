@@ -11,8 +11,9 @@ import {
   setSharing,
   signUpUser,
   startMission,
+  upsertLocation,
 } from './demoDb'
-import { buildSeed } from './seed'
+import { buildSeed, openSampleCrew, CREW_ID, ROOK_ID, VELVET_ID } from './seed'
 import { levelFromXp } from './game'
 
 function player(name: string) {
@@ -142,5 +143,54 @@ describe('demo crew rules', () => {
     if (!made.ok) throw new Error(made.error)
     expect(made.data.missions[0]?.photo_url).toBeNull()
     expect(made.data.missions[0]?.title).toBe('Night market')
+  })
+})
+
+
+describe('sample crew preservation and location provenance', () => {
+  it('retains unrelated accounts and missions when opening or resetting the sample city', async () => {
+    let db = player('Local')
+    const local = db.sessionUserId!
+    const crew = createCrew(db, local, 'LOCAL7')
+    if (!crew.ok) throw new Error(crew.error)
+    const mission = createMission(crew.data, local, {
+      title: 'Local date', description: '', category: 'date_night', lat: 21, lng: 72,
+      scheduled_at: null, xp_reward: 120, is_secret: false, photo_url: null,
+    })
+    if (!mission.ok) throw new Error(mission.error)
+    const opened = await openSampleCrew(mission.data)
+    if (!opened.ok) throw new Error(opened.error)
+    db = opened.data
+    expect(db.sessionUserId).toBe(ROOK_ID)
+    expect(db.users.some((u) => u.id === local)).toBe(true)
+    expect(db.missions.some((m) => m.title === 'Local date')).toBe(true)
+    const sampleMission = createMission(db, ROOK_ID, {
+      title: 'Saved sample date', description: '', category: 'date_night', lat: 38, lng: -9,
+      scheduled_at: null, xp_reward: 120, is_secret: false, photo_url: null,
+    })
+    if (!sampleMission.ok) throw new Error(sampleMission.error)
+    const reopened = await openSampleCrew({ ...sampleMission.data, sessionUserId: null })
+    if (!reopened.ok) throw new Error(reopened.error)
+    expect(reopened.data.missions.some((m) => m.title === 'Saved sample date')).toBe(true)
+    const reset = await openSampleCrew(reopened.data, true)
+    if (!reset.ok) throw new Error(reset.error)
+    expect(reset.data.missions.some((m) => m.title === 'Saved sample date')).toBe(false)
+    expect(reset.data.missions.some((m) => m.title === 'Local date')).toBe(true)
+    expect(reset.data.missions.filter((m) => m.crew_id === CREW_ID)).toHaveLength(6)
+  })
+
+  it('animates seeded pins only, never a saved device coordinate', async () => {
+    const seed = await buildSeed()
+    const sim = { lat: 38.71, lng: -9.13 }
+    expect(projectCrew(seed, ROOK_ID, { sim, privateFix: null }).partnerPin).toEqual(sim)
+    const fix = { lat: 21.17, lng: 72.83 }
+    const updated = upsertLocation(seed, VELVET_ID, fix)
+    expect(projectCrew(updated, ROOK_ID, { sim, privateFix: null }).partnerPin).toEqual(fix)
+    const legacy = { ...updated, locations: updated.locations.map((row) => ({ ...row, source: undefined })) }
+    expect(projectCrew(legacy, ROOK_ID, { sim, privateFix: null }).partnerPin).toEqual(fix)
+    const dark = setDark(updated, VELVET_ID, true)
+    expect(projectCrew(dark, ROOK_ID, { sim, privateFix: null }).partnerPin).toBeNull()
+    const off = setSharing(updated, VELVET_ID, false)
+    expect(projectCrew(off, ROOK_ID, { sim, privateFix: null }).partnerPin).toBeNull()
   })
 })

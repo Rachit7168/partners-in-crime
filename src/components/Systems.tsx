@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { distanceMeters, NEARBY_CLEAR_M, NEARBY_RADIUS_M, orbitPoint } from '../lib/geo'
+import { CREW_ID } from '../lib/seed'
 import { setNearbyLatched, useAppStore } from '../store/useAppStore'
 
 /** Location publishing, the demo partner loop, nearby alerts, and toast timing. */
@@ -8,6 +9,8 @@ export function Systems() {
   const deviceOptIn = useAppStore((s) => s.deviceOptIn)
   const meMember = useAppStore((s) => s.meMember)
   const partnerMember = useAppStore((s) => s.partnerMember)
+  const samplePartner = useAppStore((s) => s.crew?.id === CREW_ID &&
+    s.db?.locations.some((row) => row.user_id === s.partnerMember?.user_id && row.source === 'sample'))
   const userId = useAppStore((s) => s.userId)
   const myPin = useAppStore((s) => s.myPin)
   const partnerPin = useAppStore((s) => s.partnerPin)
@@ -40,7 +43,7 @@ export function Systems() {
   }, [deviceOptIn, userId, sharing, dark, noteFix, setGeoError])
 
   useEffect(() => {
-    if (mode !== 'demo' || !partnerMember) {
+    if (mode !== 'demo' || !partnerMember || !samplePartner) {
       setSim(null)
       return
     }
@@ -52,7 +55,7 @@ export function Systems() {
     tick()
     const id = window.setInterval(tick, 1500)
     return () => window.clearInterval(id)
-  }, [mode, partnerMember, setSim])
+  }, [mode, partnerMember, samplePartner, setSim])
 
   const latched = useRef(nearbyLatched)
   latched.current = nearbyLatched

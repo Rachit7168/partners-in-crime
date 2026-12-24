@@ -1,9 +1,15 @@
 import { useState } from 'react'
 import { AVATARS, safeAvatar } from '../lib/game'
-import { DEMO_PASSWORD, ROOK_EMAIL, VELVET_EMAIL } from '../lib/seed'
+import { CREW_ID, DEMO_PASSWORD, ROOK_EMAIL, VELVET_EMAIL } from '../lib/seed'
 import { useAppStore } from '../store/useAppStore'
 
 export function SettingsScreen() {
+  const profileId = useAppStore((s) => s.profile?.id)
+  // Identity drafts belong to the active profile, never the previous headset.
+  return <SettingsForm key={profileId} />
+}
+
+function SettingsForm() {
   const mode = useAppStore((s) => s.mode)
   const email = useAppStore((s) => s.email)
   const profile = useAppStore((s) => s.profile)
@@ -23,6 +29,7 @@ export function SettingsScreen() {
   const [message, setMessage] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
+  const sampleCrew = mode === 'demo' && crew?.id === CREW_ID
   const sharing = Boolean(meMember?.sharing_location)
   const dark = Boolean(meMember?.is_dark)
 
@@ -94,7 +101,7 @@ export function SettingsScreen() {
           </p>
           <p className="mt-2 text-sm">
             Status: {sharing ? (dark ? 'Dark' : 'Sharing') : 'Off the map'}
-            {deviceOptIn ? ' · this device' : mode === 'demo' ? ' · sample pin' : ''}
+            {deviceOptIn ? ' · this device' : sampleCrew ? ' · sample pin' : ''}
           </p>
           <div className="mt-3 grid gap-2">
             {!deviceOptIn && (
@@ -127,7 +134,7 @@ export function SettingsScreen() {
           </div>
         </section>
 
-        {mode === 'demo' && (
+        {sampleCrew && (
           <section className="dossier rounded-2xl p-4">
             <h2 className="font-display text-3xl text-white">Demo tools</h2>
             <p className="mt-1 text-sm text-[#f7e7ef]/70">
@@ -149,7 +156,7 @@ export function SettingsScreen() {
                 type="button"
                 className="btn btn-ghost"
                 onClick={() => {
-                  if (window.confirm('Replace everything on this device with the sample Lisbon crew?')) {
+                  if (window.confirm('Reset only the sample Lisbon crew and its missions? Your other local crews will be kept.')) {
                     void resetDemo()
                   }
                 }}

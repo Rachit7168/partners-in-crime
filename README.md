@@ -22,7 +22,7 @@ Open the app and choose **Enter the demo city**. That loads a sample crew in Lis
 | Password | `open-city` |
 | Invite code | `NEON7X` |
 
-Velvet’s pin moves on a loop. Swap headsets in Settings to read the secret mission she planted. Location sharing for the sample pins is already on, and it is labeled as sample data. **Use this device** asks before replacing that pin with GPS. **Go Dark** hides your pin from your partner immediately. Nothing is sent until you opt in.
+The seeded partner pin moves on a loop until replaced by a device GPS fix. Custom local crews never receive a synthetic Lisbon location. Opening the sample city preserves saved local accounts and missions; the explicit sample reset only replaces the sample crew. Swap headsets in Settings to read the secret mission she planted. Location sharing for the sample pins is already on, and it is labeled as sample data. **Use this device** asks before replacing that pin with GPS. **Go Dark** hides your pin from your partner immediately. Nothing is sent until you opt in.
 
 Demo Mode keeps the crew in `localStorage` on this device, including secret mission text. That is fine for a prototype and is not a privacy boundary. Live mode hides those fields with Row Level Security.
 

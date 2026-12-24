@@ -58,10 +58,14 @@ function AuthStep({ demo }: { demo: boolean }) {
           <button
             type="button"
             data-testid="enter-demo"
+            disabled={busy}
             className="btn btn-pink mt-6 w-full"
             onClick={() => {
               setBusy(true)
-              void enterDemo().finally(() => setBusy(false))
+              setError(null)
+              void enterDemo().then((result) => {
+                if (!result.ok) setError(result.error ?? 'Could not open the sample crew.')
+              }).catch(() => setError('Could not open the sample crew.')).finally(() => setBusy(false))
             }}
           >
             Enter the demo city
@@ -69,7 +73,7 @@ function AuthStep({ demo }: { demo: boolean }) {
         )}
         {demo && (
           <p className="mt-2 text-center text-xs text-[#f7e7ef]/55">
-            Loads a sample couple in Lisbon on this device. Rook / Velvet, password open-city.
+            Open the sample couple in Lisbon. Your saved local crews and missions are kept.
           </p>
         )}
         <form onSubmit={(event) => void submit(event)} className="mt-8 space-y-3">
